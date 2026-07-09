@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Apartment Gym — Session Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#15181A; --surface:#1F2325; --surface-2:#272C2E;
+    --steel:#7C8790; --steel-dim:#4B5257; --brass:#C9A227; --brass-dim:#8A6F1C;
+    --chalk:#EDEBE4; --chalk-dim:#9AA0A3; --rust:#9C5A46; --line:#33393C; --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--chalk);
+    font-family:'Inter',-apple-system,Helvetica,Arial,sans-serif;}
+  #app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+  .app-header{padding:20px 18px 14px;border-bottom:1px solid var(--line);}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);}
+  h1{font-family:'Oswald',sans-serif;font-weight:600;font-size:26px;margin:4px 0 0;letter-spacing:.01em;}
+  .sub{color:var(--chalk-dim);font-size:13px;margin-top:4px;}
+  .content{flex:1;padding:16px 16px 90px;}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;}
+  .stat-row{display:flex;gap:10px;margin-bottom:14px;}
+  .stat{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;}
+  .stat .num{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--brass);}
+  .stat .lbl{font-size:11px;color:var(--chalk-dim);text-transform:uppercase;letter-spacing:.08em;margin-top:2px;}
+  .day-banner{background:linear-gradient(135deg,var(--surface-2),var(--surface));border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;}
+  .day-banner .tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.1em;color:var(--bg);background:var(--brass);padding:3px 8px;border-radius:4px;font-weight:700;}
+  .day-banner h2{font-family:'Oswald',sans-serif;font-size:22px;margin:10px 0 4px;}
+  .day-banner .meta{color:var(--chalk-dim);font-size:13px;}
+  button{font-family:'Inter',sans-serif;cursor:pointer;}
+  .btn-primary{width:100%;background:var(--brass);color:#1A1200;border:none;border-radius:var(--radius);padding:15px;font-size:16px;font-weight:600;margin-top:12px;}
+  .btn-primary:active{background:var(--brass-dim);}
+  .section-head{display:flex;align-items:center;gap:8px;font-family:'Oswald',sans-serif;font-size:14px;letter-spacing:.03em;text-transform:uppercase;margin:22px 0 10px;color:var(--chalk-dim);}
+  .section-head .dot{width:8px;height:8px;border-radius:50%;flex:none;}
+  .dot-pt{background:#C9946A;} .dot-core{background:var(--rust);} .dot-upper{background:#6E93A8;}
+  .exercise{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px;position:relative;overflow:hidden;}
+  .exercise.pr::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--brass);}
+  .ex-name{font-weight:600;font-size:15px;}
+  .ex-meta{color:var(--chalk-dim);font-size:12px;margin-top:2px;}
+  .ex-cue{color:var(--steel);font-size:12px;margin-top:6px;line-height:1.4;font-style:italic;}
+  .prior-best{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--brass);margin-top:8px;letter-spacing:.02em;}
+  .sets{display:flex;gap:8px;margin-top:10px;}
+  .set-col{flex:1;}
+  .set-lbl{font-size:10px;color:var(--chalk-dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;text-align:center;}
+  .set-inputs{display:flex;flex-direction:column;gap:5px;}
+  input[type=text]{width:100%;background:var(--surface-2);border:1px solid var(--line);color:var(--chalk);border-radius:6px;padding:9px 4px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;}
+  input::placeholder{color:var(--steel-dim);font-weight:500;}
+  .pr-badge{position:absolute;top:8px;right:10px;background:var(--brass);color:#1A1200;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.05em;padding:2px 7px;border-radius:4px;}
+  .note-band{background:#2A2712;border:1px solid #4A3F17;color:#D8C578;border-radius:var(--radius);padding:12px 14px;font-size:12.5px;line-height:1.5;margin-top:16px;}
+  .nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--line);display:flex;max-width:520px;margin:0 auto;}
+  .nav button{flex:1;background:none;border:none;color:var(--chalk-dim);padding:12px 0;font-size:11px;text-transform:uppercase;letter-spacing:.06em;display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .nav button.active{color:var(--brass);}
+  .nav .ic{font-size:18px;}
+  select{background:var(--surface-2);color:var(--chalk);border:1px solid var(--line);border-radius:6px;padding:9px 10px;font-family:'Inter',sans-serif;font-size:14px;width:100%;}
+  .chart-wrap{margin-top:14px;}
+  .empty{color:var(--chalk-dim);font-size:13px;text-align:center;padding:30px 10px;}
+  .history-item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);}
+  .history-item:last-child{border-bottom:none;}
+  .history-item .htag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--brass);}
+  .history-item .hdate{font-size:12px;color:var(--chalk-dim);}
+  .loading{padding:60px 20px;text-align:center;color:var(--chalk-dim);}
+  .backup-row{display:flex;gap:8px;margin-top:10px;}
+  .btn-secondary{flex:1;background:var(--surface-2);color:var(--chalk);border:1px solid var(--line);border-radius:var(--radius);padding:11px;font-size:13px;font-weight:600;}
+  .btn-secondary:active{background:var(--surface);}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">Loading your training log…</div></div>
+<script>
+/* ---------- Program definition ---------- */
+const PT_A_LEGS = [
+  {name:"Weighted Squats", sets:"3", reps:"12", cue:"Drive knees out, weight in heels, 3-count down, 1-count up", weighted:true, baseline:26},
+  {name:"Step-Up Tap Heel, Go Down Slow", sets:"2", reps:"10 ea", cue:"Lead with strong leg up, tap heel at top, 4-count controlled descent", weighted:false},
+  {name:"Step-Down One Leg, Tap Heel, Come Up Slow", sets:"2", reps:"10 ea", cue:"Hinge at hip, knee tracks over 2nd toe — slow IS the work", weighted:false},
+  {name:"Heel Raises (both up, one down slowly)", sets:"3", reps:"15", cue:"Rise on both feet, shift to operated leg, 4-count single-leg lowering", weighted:false},
+  {name:"Slant Board Standing", sets:"1", reps:"3 min", cue:"Stand tall, even weight, relax into the stretch, breathe", weighted:false},
+];
+const PT_B_LEGS = [
+  {name:"Bridge with Band Below Knees", sets:"3", reps:"15", cue:"Press out against band the ENTIRE set. Drive hips high, hold 1 sec, 3-count lower", weighted:false},
+  {name:"Forward Shuffle with Band", sets:"3", reps:"20 ea way", cue:"Band above ankles, stay low and athletic, drive knees forward. Control return", weighted:false},
+  {name:"Lunges with TRX Bands", sets:"3", reps:"10 ea leg", cue:"Hold TRX for balance assist. Step forward, knee tracks over toe, 3-count down", weighted:false},
+  {name:"Side Shuffle with Band", sets:"3", reps:"20 ea way", cue:"Band above knees, stay low, don't let knees cave — athletic stance throughout", weighted:false},
+];
+const CORE_A = [
+  {name:"Dead Bug", sets:"3", reps:"60s", cue:"Lower back pressed to floor entire set. Exhale on extension", weighted:false},
+  {name:"Russian Twist", sets:"3", reps:"30 tot", cue:"Full rotation each side. Thoracic rotation — not arm swinging", weighted:false},
+];
+const CORE_B = [
+  {name:"Plank (forearms)", sets:"3", reps:"40s", cue:"Tuck pelvis, squeeze glutes, don't let hips sag", weighted:false},
+  {name:"Hollow Body Hold", sets:"3", reps:"30s", cue:"Arms overhead, legs low, back flat — press lower back into floor", weighted:false},
+];
+const PULL_ROT = {
+  1:[
+    {name:"Cable Straight-Arm Pulldown", sets:"3", reps:"12", cue:"Soft elbows, hinge slightly forward, pull bar to thighs, squeeze lats at bottom", weighted:true, baseline:45},
+    {name:"Cable Wide-Grip Seated Row", sets:"3", reps:"12", cue:"Wide grip, row to sternum, pause and squeeze shoulder blades together", weighted:true, baseline:60},
+    {name:"DB Reverse Fly (bent over)", sets:"3", reps:"15", cue:"Soft knees, flat back, lead with elbows, squeeze at top — light and controlled", weighted:true, baseline:5},
+    {name:"Cable Single-Arm Lat Pulldown", sets:"3", reps:"12 ea", cue:"Isolate one side, full stretch at top, drive elbow down and back", weighted:true, baseline:35},
+    {name:"DB Alternating Curl", sets:"3", reps:"12 ea", cue:"Strict form, no swinging, full extension at bottom", weighted:true, baseline:10},
+  ],
+  2:[
+    {name:"Cable Lat Pulldown (wide bar)", sets:"4", reps:"10", cue:"Lean back slightly, pull to upper chest, elbows drive down and back", weighted:true, baseline:70},
+    {name:"DB Bent-Over Row (both arms)", sets:"3", reps:"12", cue:"Flat back, pull to lower ribs, squeeze scapula at top", weighted:true, baseline:12},
+    {name:"Cable Face Pull (rope)", sets:"3", reps:"15", cue:"Pull to forehead, elbows high and wide — scapular health every session", weighted:true, baseline:40},
+    {name:"DB Single Arm Row", sets:"3", reps:"12 ea", cue:"Elbow drives past hip. Feel the lat — not just the bicep", weighted:true, baseline:12},
+    {name:"Cable Hammer Curl (rope)", sets:"3", reps:"12", cue:"Neutral grip, elbows pinned, 3-count lowering", weighted:true, baseline:30},
+  ],
+  3:[
+    {name:"Cable Kneeling Pulldown", sets:"3", reps:"12", cue:"Tall spine, pull to chest, control the negative fully", weighted:true, baseline:40},
+    {name:"Cable Seated Row (neutral grip)", sets:"3", reps:"12", cue:"Row to lower rib, squeeze scapula, 3-count return", weighted:true, baseline:60},
+    {name:"DB Y-Raise (incline bench)", sets:"3", reps:"12", cue:"Thumbs up, raise in a Y shape, light weight — control over load", weighted:true, baseline:5},
+    {name:"Cable Single Row (standing, rotational)", sets:"3", reps:"12 ea", cue:"Rotate slightly through torso as you row, control the return", weighted:true, baseline:30},
+    {name:"DB Hammer Curl", sets:"3", reps:"12", cue:"Neutral grip, 3-count lowering. Brachialis + bicep both working", weighted:true, baseline:10},
+  ],
+};
+const PUSH_ROT = {
+  1:[
+    {name:"DB Flat Bench Press", sets:"3", reps:"12", cue:"Full ROM, elbows 45° from torso, hard squeeze at top", weighted:true, baseline:12},
+    {name:"Cable Lateral Raise", sets:"3", reps:"15", cue:"Slight forward lean, lead with elbow, slow and controlled", weighted:true, baseline:8},
+    {name:"DB Overhead Tricep Extension", sets:"3", reps:"12", cue:"Elbows close to head, full stretch at bottom, squeeze at top", weighted:true, baseline:12},
+    {name:"Cable Low-to-High Fly", sets:"3", reps:"12", cue:"Slight forward lean, slight elbow bend — feel the pec stretch at top", weighted:true},
+    {name:"DB Arnold Press", sets:"3", reps:"10", cue:"Rotate palms in to out through the press, ribs down at top", weighted:true, baseline:10},
+  ],
+  2:[
+    {name:"Cable Chest Fly (low to high)", sets:"3", reps:"12", cue:"Slight forward lean, slight elbow bend — feel the pec stretch", weighted:true},
+    {name:"Cable Tricep Pushdown (bar)", sets:"3", reps:"15", cue:"Elbows pinned. Full extension, squeeze at bottom", weighted:true, baseline:40},
+    {name:"DB Chest Press (bench)", sets:"3", reps:"12", cue:"Full ROM, elbows 45° from torso. Hard squeeze at top", weighted:true, baseline:10},
+    {name:"DB Incline Press", sets:"3", reps:"12", cue:"30–45° incline, upper chest focus. Wrists over elbows", weighted:true, baseline:10},
+    {name:"DB Overhead Press", sets:"3", reps:"10", cue:"Full lockout at top, ribs down — don't hyperextend back", weighted:true, baseline:10},
+  ],
+  3:[
+    {name:"DB Incline Fly", sets:"3", reps:"12", cue:"30° bench, slight elbow bend, wide stretch then squeeze at top", weighted:true, baseline:5},
+    {name:"Cable Front Raise (rope)", sets:"3", reps:"12", cue:"Controlled raise to eye level, no swinging, slow negative", weighted:true, baseline:15},
+    {name:"DB Skull Crusher", sets:"3", reps:"12", cue:"Elbows fixed, lower to forehead, full lockout at top", weighted:true, baseline:5},
+    {name:"Cable Chest Press (standing)", sets:"3", reps:"12", cue:"Staggered stance, press forward and slightly in, squeeze at full extension", weighted:true, baseline:30},
+    {name:"DB Lateral Raise", sets:"3", reps:"15", cue:"Slight bend in elbow, lead with pinky, no shrugging", weighted:true, baseline:5},
+  ],
+};
+
+function sessionPlan(index){
+  const type = index % 2 === 0 ? "PT-B" : "PT-A";
+  const rotation = (Math.floor(index/2) % 3) + 1;
+  const updir = type === "PT-B" ? "Push" : "Pull";
+  const legs = type === "PT-A" ? PT_A_LEGS : PT_B_LEGS;
+  const core = type === "PT-A" ? CORE_A : CORE_B;
+  const upper = type === "PT-A" ? PULL_ROT[rotation] : PUSH_ROT[rotation];
+  return {index, type, updir, rotation, legs, core, upper};
+}
+function todayLabel(){ return new Date().toLocaleDateString(undefined,{weekday:'long', month:'short', day:'numeric'}); }
+function shortDate(d){ return new Date(d).toLocaleDateString(undefined,{month:'short', day:'numeric'}); }
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+/* ---------- Storage (localStorage — standalone, works outside Claude) ---------- */
+const STORAGE_KEY = 'apartmentGymSessions';
+function loadSessions(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ console.error('load failed', e); return []; }
+}
+function saveSessions(sessions){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions)); }
+  catch(e){ console.error('save failed', e); alert('Could not save — your browser storage may be full or private browsing may be blocking it.'); }
+}
+function exportBackup(){
+  const blob = new Blob([JSON.stringify(SESSIONS, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `apartment-gym-backup-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function importBackup(file){
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if(!Array.isArray(data)) throw new Error('not an array');
+      SESSIONS = data;
+      saveSessions(SESSIONS);
+      render();
+      alert('Backup restored — ' + SESSIONS.length + ' sessions loaded.');
+    }catch(err){ alert('Could not read that file as a valid backup.'); }
+  };
+  reader.readAsText(file);
+}
+function priorBest(sessions, ex){
+  let best = (typeof ex.baseline==='number') ? ex.baseline : null;
+  sessions.forEach(s=>(s.entries||[]).forEach(en=>{
+    if(en.name===ex.name){
+      (en.sets||[]).forEach(st=>{
+        const w = parseFloat(st.weight);
+        if(!isNaN(w) && (best===null || w>best)) best = w;
+      });
+    }
+  }));
+  return best;
+}
+
+/* ---------- State ---------- */
+let SESSIONS = [];
+let TAB = 'home';
+let IN_SESSION = false;
+let DRAFT = {}; // exercise name -> [{weight,reps}, x3]
+
+function currentPlan(){ return sessionPlan(SESSIONS.length); }
+
+function initDraft(plan){
+  DRAFT = {};
+  [...plan.legs, ...plan.core, ...plan.upper].forEach(ex=>{
+    DRAFT[ex.name] = [{weight:'',reps:''},{weight:'',reps:''},{weight:'',reps:''}];
+  });
+}
+
+/* ---------- Render ---------- */
+function render(){
+  const root = document.getElementById('app');
+  root.innerHTML = `
+    <div class="app-header">
+      <div class="eyebrow">Apartment Gym · Cable + DB</div>
+      <h1>Session Log</h1>
+      <div class="sub">Continuous PT-A / PT-B rotation, auto-advancing each session</div>
+    </div>
+    <div class="content" id="content"></div>
+    ${IN_SESSION ? '' : `
+    <div class="nav">
+      <button data-tab="home" class="${TAB==='home'?'active':''}"><span class="ic">●</span>Home</button>
+      <button data-tab="progress" class="${TAB==='progress'?'active':''}"><span class="ic">▲</span>Progress</button>
+      <button data-tab="history" class="${TAB==='history'?'active':''}"><span class="ic">≡</span>History</button>
+    </div>`}
+  `;
+  const content = document.getElementById('content');
+  if(IN_SESSION){ content.innerHTML = renderSession(currentPlan()); bindSessionEvents(); }
+  else if(TAB==='home'){ content.innerHTML = renderHome(); bindHomeEvents(); }
+  else if(TAB==='progress'){ content.innerHTML = renderProgress(); bindProgressEvents(); }
+  else { content.innerHTML = renderHistory(); bindHistoryEvents(); }
+
+  root.querySelectorAll('.nav button').forEach(b=>{
+    b.onclick = ()=>{ TAB = b.dataset.tab; render(); };
+  });
+}
+
+function renderHome(){
+  const plan = currentPlan();
+  return `
+    <div class="stat-row">
+      <div class="stat"><div class="num">${SESSIONS.length}</div><div class="lbl">Sessions logged</div></div>
+      <div class="stat"><div class="num">${plan.type}</div><div class="lbl">Next session type</div></div>
+    </div>
+    <div class="day-banner">
+      <span class="tag">Up next · Session #${plan.index+1}</span>
+      <h2>${plan.type} — ${plan.updir==='Pull'?'Core + Upper Pull':'Core + Upper Push'}</h2>
+      <div class="meta">Rotation ${plan.rotation} of 3 · ${todayLabel()}</div>
+      <button class="btn-primary" id="startBtn">Start Session</button>
+    </div>
+    <div class="note-band">
+      Every finished session auto-advances the rotation — PT-A and PT-B alternate, and the upper-body
+      exercise set cycles 1 → 2 → 3 → 1 on each side, same as your original program.
+    </div>
+  `;
+}
+
+function bindHomeEvents(){
+  const startBtn = document.getElementById('startBtn');
+  if(startBtn) startBtn.onclick = ()=>{ initDraft(currentPlan()); IN_SESSION = true; render(); };
+}
+
+function exerciseCard(ex, dotClass){
+  const best = priorBest(SESSIONS, ex);
+  const vals = DRAFT[ex.name];
+  const nums = vals.map(v=>parseFloat(v.weight)).filter(n=>!isNaN(n));
+  const isPR = ex.weighted && best!==null && nums.some(n=>n>best);
+  const setsHtml = [0,1,2].map(i=>`
+    <div class="set-col">
+      <div class="set-lbl">Set ${i+1}</div>
+      <div class="set-inputs">
+        <input type="text" inputmode="decimal" placeholder="${ex.weighted?'lb':'—'}"
+          data-ex="${esc(ex.name)}" data-i="${i}" data-field="weight" value="${esc(vals[i].weight)}">
+        <input type="text" inputmode="decimal" placeholder="reps"
+          data-ex="${esc(ex.name)}" data-i="${i}" data-field="reps" value="${esc(vals[i].reps)}">
+      </div>
+    </div>`).join('');
+  return `
+    <div class="exercise ${isPR?'pr':''}">
+      ${isPR?'<div class="pr-badge">NEW PR</div>':''}
+      <div class="ex-name">${esc(ex.name)}</div>
+      <div class="ex-meta">${esc(ex.sets)} sets × ${esc(ex.reps)}</div>
+      <div class="ex-cue">${esc(ex.cue)}</div>
+      ${ex.weighted?`<div class="prior-best">${best!==null?`Prior best: ${best} lb`:'No prior data yet'}</div>`:''}
+      <div class="sets">${setsHtml}</div>
+    </div>`;
+}
+
+function renderSession(plan){
+  return `
+    <div class="day-banner">
+      <span class="tag">${plan.type} · Rotation ${plan.rotation}/3</span>
+      <h2>${plan.type==='PT-A'?'Leg/PT · Core · Upper Pull':'Leg/PT · Core · Upper Push'}</h2>
+      <div class="meta">Session #${plan.index+1} · ${todayLabel()}</div>
+    </div>
+    <div class="section-head"><span class="dot dot-pt"></span>${plan.type} — Leg / PT</div>
+    ${plan.legs.map(ex=>exerciseCard(ex)).join('')}
+    <div class="section-head"><span class="dot dot-core"></span>Core</div>
+    ${plan.core.map(ex=>exerciseCard(ex)).join('')}
+    <div class="section-head"><span class="dot dot-upper"></span>Upper — ${plan.updir}</div>
+    ${plan.upper.map(ex=>exerciseCard(ex)).join('')}
+    <div class="note-band">
+      Leg/PT rows are carried forward unchanged from your band-work routine. Prior best is pulled from
+      every session you've logged for that exercise — beat it and the card lights up gold.
+    </div>
+    <button class="btn-primary" id="finishBtn">Finish &amp; Save Session</button>
+  `;
+}
+
+function bindSessionEvents(){
+  document.querySelectorAll('#content input').forEach(inp=>{
+    inp.oninput = (e)=>{
+      const {ex,i,field} = e.target.dataset;
+      DRAFT[ex][+i][field] = e.target.value;
+      const card = e.target.closest('.exercise');
+      const exObj = [...currentPlan().legs, ...currentPlan().core, ...currentPlan().upper].find(x=>x.name===ex);
+      if(exObj && exObj.weighted){
+        const best = priorBest(SESSIONS, exObj);
+        const nums = DRAFT[ex].map(v=>parseFloat(v.weight)).filter(n=>!isNaN(n));
+        const isPR = best!==null && nums.some(n=>n>best);
+        card.classList.toggle('pr', isPR);
+        let badge = card.querySelector('.pr-badge');
+        if(isPR && !badge){
+          badge = document.createElement('div'); badge.className='pr-badge'; badge.textContent='NEW PR';
+          card.prepend(badge);
+        } else if(!isPR && badge){ badge.remove(); }
+      }
+    };
+  });
+  const finishBtn = document.getElementById('finishBtn');
+  if(finishBtn) finishBtn.onclick = ()=>{
+    const plan = currentPlan();
+    const allEx = [...plan.legs, ...plan.core, ...plan.upper];
+    const entries = allEx.map(ex=>({
+      name: ex.name,
+      sets: DRAFT[ex.name].filter(s=>s.weight!=='' || s.reps!=='')
+    }));
+    const record = {index:plan.index, date:new Date().toISOString(), type:plan.type, rotation:plan.rotation, entries};
+    SESSIONS = [...SESSIONS, record];
+    saveSessions(SESSIONS);
+    IN_SESSION = false;
+    TAB = 'history';
+    render();
+  };
+  const startBtn = document.getElementById('startBtn');
+  if(startBtn) startBtn.onclick = ()=>{ initDraft(currentPlan()); IN_SESSION = true; render(); };
+}
+
+function renderProgress(){
+  const names = new Set();
+  SESSIONS.forEach(s=>(s.entries||[]).forEach(e=>{
+    if((e.sets||[]).some(st=>st.weight!=='' && !isNaN(parseFloat(st.weight)))) names.add(e.name);
+  }));
+  const list = Array.from(names).sort();
+  if(list.length===0){
+    return `<div class="card"><div class="empty">No weighted sets logged yet. Finish a session and come back — every weighted exercise you enter shows up here.</div></div>`;
+  }
+  const sel = window.__progressSel && list.includes(window.__progressSel) ? window.__progressSel : list[0];
+  window.__progressSel = sel;
+  const points = [];
+  SESSIONS.forEach(s=>(s.entries||[]).forEach(e=>{
+    if(e.name===sel){
+      const ws = (e.sets||[]).map(st=>parseFloat(st.weight)).filter(n=>!isNaN(n));
+      if(ws.length) points.push({date:s.date, v:Math.max(...ws)});
+    }
+  }));
+  return `
+    <div class="card">
+      <select id="progSel">${list.map(n=>`<option value="${esc(n)}" ${n===sel?'selected':''}>${esc(n)}</option>`).join('')}</select>
+      <div class="chart-wrap">${sparkline(points)}</div>
+      ${points.length>0 ? `
+      <div class="stat-row" style="margin-top:10px">
+        <div class="stat"><div class="num">${Math.max(...points.map(p=>p.v))}</div><div class="lbl">Best (lb)</div></div>
+        <div class="stat"><div class="num">${points.length}</div><div class="lbl">Sessions logged</div></div>
+        <div class="stat"><div class="num">${points[points.length-1].v}</div><div class="lbl">Most recent</div></div>
+      </div>` : ''}
+    </div>
+  `;
+}
+function bindProgressEvents(){
+  const sel = document.getElementById('progSel');
+  if(sel) sel.onchange = (e)=>{ window.__progressSel = e.target.value; render(); };
+}
+function sparkline(points){
+  if(points.length<2) return `<div class="empty">Log this exercise a couple more times to see a trend line.</div>`;
+  const w=460,h=120,pad=20;
+  const xs = points.map((_,i)=> pad + i*(w-2*pad)/(points.length-1));
+  const vals = points.map(p=>p.v);
+  const min=Math.min(...vals), max=Math.max(...vals), range=(max-min)||1;
+  const ys = vals.map(v=> h-pad - ((v-min)/range)*(h-2*pad));
+  const path = xs.map((x,i)=>(i===0?'M':'L')+x.toFixed(1)+','+ys[i].toFixed(1)).join(' ');
+  const dots = xs.map((x,i)=>`<circle cx="${x}" cy="${ys[i]}" r="${i===xs.length-1?5:3.5}" fill="${i===xs.length-1?'#C9A227':'#EDEBE4'}"/>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}"><path d="${path}" fill="none" stroke="#C9A227" stroke-width="2.5"/>${dots}</svg>`;
+}
+function renderHistory(){
+  const backupRow = `
+    <div class="backup-row">
+      <button class="btn-secondary" id="exportBtn">Export Backup</button>
+      <button class="btn-secondary" id="importBtn">Import Backup</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none">
+    </div>`;
+  if(SESSIONS.length===0) return `<div class="card"><div class="empty">No sessions logged yet.</div></div>${backupRow}`;
+  const items = SESSIONS.slice().reverse().map(s=>`
+    <div class="history-item">
+      <div><div class="htag">${s.type} · Rotation ${s.rotation}/3</div><div class="hdate">Session #${s.index+1}</div></div>
+      <div class="hdate">${shortDate(s.date)}</div>
+    </div>`).join('');
+  return `<div class="card">${items}</div>${backupRow}`;
+}
+function bindHistoryEvents(){
+  const exportBtn = document.getElementById('exportBtn');
+  if(exportBtn) exportBtn.onclick = exportBackup;
+  const importBtn = document.getElementById('importBtn');
+  const importFile = document.getElementById('importFile');
+  if(importBtn && importFile){
+    importBtn.onclick = ()=> importFile.click();
+    importFile.onchange = (e)=>{ if(e.target.files[0]) importBackup(e.target.files[0]); };
+  }
+}
+
+/* ---------- Init ---------- */
+(function init(){
+  SESSIONS = loadSessions();
+  render();
+})();
+</script>
+</body>
+</html>
